@@ -1,0 +1,11 @@
+import { Router } from "express";
+import rateLimit from "express-rate-limit";
+import { chat, createEnquiry, listEnquiries } from "../controllers/chatbotController.js";
+import { allowRoles, requireAuth } from "../middleware/auth.js";
+const router=Router();
+const chatLimit=rateLimit({windowMs:15*60*1000,limit:15,standardHeaders:true,legacyHeaders:false,message:{message:"Too many messages. Please try again later."}});
+const enquiryLimit=rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:true,legacyHeaders:false,message:{message:"Too many enquiries. Please try again later."}});
+router.post("/chat",chatLimit,chat);
+router.post("/enquiries",enquiryLimit,createEnquiry);
+router.get("/enquiries",requireAuth,allowRoles("Admin","Partner"),listEnquiries);
+export default router;
