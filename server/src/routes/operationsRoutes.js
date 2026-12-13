@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { requireAuth, allowRoles } from "../middleware/auth.js";
-import { listOperations, createOperation, changeProjectStatus } from "../controllers/operationsController.js";
-const router=Router();
-router.use(requireAuth);
-router.get("/:module",listOperations);
-router.post("/:module",allowRoles("Admin","Partner"),createOperation);
+import { listOperations,createOperation,changeProjectStatus,getProjectDetails,updateProjectTechnicians,updateChecklistItem,addProjectMaterial } from "../controllers/operationsController.js";
+const router=Router();router.use(requireAuth);
+router.get("/:module",listOperations);router.post("/:module",allowRoles("Admin","Partner"),createOperation);
+router.get("/projects/:id/details",getProjectDetails);
+router.put("/projects/:id/technicians",allowRoles("Admin","Partner"),updateProjectTechnicians);
+router.patch("/projects/:id/checklist/:itemId",allowRoles("Admin","Partner","Technician"),updateChecklistItem);
+router.post("/projects/:id/materials",allowRoles("Admin","Partner","Technician"),addProjectMaterial);
 router.patch("/projects/:id/status",allowRoles("Admin","Partner"),changeProjectStatus);
 export default router;

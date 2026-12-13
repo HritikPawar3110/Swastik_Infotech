@@ -74,3 +74,13 @@ The current React screens still use preview/session data and are not connected t
 - Dashboard enquiry count uses the database; finance/project cards are marked as not connected.
 
 Keep the API and Vite development server running in separate Termux sessions. On the same Android device, `http://localhost:5000` is used for the API. Do not expose the development API to the public internet.
+
+
+## Project installation workflow (feature branch)
+- Project creation supports active technician assignment.
+- Each new project receives an installation checklist.
+- Project details API returns assigned technicians, checklist and materials issued.
+- Checklist completion is recorded with the acting user and timestamp.
+- Material issue is transactional: stock is locked, validated, decremented and logged with the project material record and Stock Out movement. Insufficient stock is rejected.
+- Run database migrations in order: `001_phase1_core_modules.sql`, then `002_project_installation_workflow.sql`. The base schema now creates the customers table before migration 001.
+- Project photos and customer e-signature are not included in this milestone.
