@@ -1,4 +1,5 @@
 import { pool } from "../config/database.js";
+import { log } from "../utils/logger.js";
 
 export async function listSuppliers(_req,res,next) {
  try {
@@ -66,6 +67,7 @@ export async function createPurchase(req,res,next) {
    await conn.execute("INSERT INTO stock_movements(product_id,movement_type,quantity,reference_note,created_by) VALUES(?,'Stock In',?,?,?)",[item.productId,item.quantity,(`Purchase ${purchaseNo}`+(b.supplierInvoiceNo? ` / Invoice ${String(b.supplierInvoiceNo).slice(0,60)}`:"")).slice(0,255),req.user.sub]);
   }
   await conn.commit();
+  log("info","inventory.purchase.created",{requestId:req.requestId,userId:req.user.sub,purchaseId:purchase.insertId,purchaseNo,supplierId,itemCount:normalized.length,subtotal,taxAmount:tax,totalAmount:total});
   res.status(201).json({message:"Purchase saved and stock updated",purchaseId:purchase.insertId,purchaseNo,subtotal,taxAmount:tax,totalAmount:total});
  } catch(e){try{await conn.rollback();}catch{}next(e);}
  finally{conn.release();}
