@@ -1,0 +1,7 @@
+ALTER TABLE service_tickets
+ ADD COLUMN description VARCHAR(2000) NULL,
+ ADD COLUMN customer_id BIGINT NULL,
+ ADD COLUMN project_id BIGINT NULL,
+ ADD COLUMN amount DECIMAL(12,2) NULL,
+ ADD COLUMN quantity INT NULL,
+ ADD COLUMN due_date DATE NULL;
