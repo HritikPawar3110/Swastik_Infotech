@@ -8,6 +8,7 @@ import authRoutes from "./routes/authRoutes.js";
 import leadRoutes from "./routes/leadRoutes.js";
 import customerRoutes from "./routes/customerRoutes.js";
 import operationsRoutes from "./routes/operationsRoutes.js";
+import chatbotRoutes from "./routes/chatbotRoutes.js";
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error("JWT_SECRET must be set to a random value of at least 32 characters");
@@ -31,6 +32,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/leads", leadRoutes);
 app.use("/api/customers", customerRoutes);
 app.use("/api/operations", operationsRoutes);
+app.use("/api/chatbot", chatbotRoutes);
 app.use((req, res) => res.status(404).json({ message: "Route not found" }));
 app.use((error, _req, res, _next) => {
   console.error(error);
