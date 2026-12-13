@@ -1,0 +1,45 @@
+name: Database Migration CI
+on: [push, pull_request]
+concurrency:
+  group: migrations-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mysql-migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start MySQL 8.4
+        run: |
+          docker run -d --name swastik-mysql -e MYSQL_ROOT_PASSWORD=ci-test-password -p 3306:3306 mysql:8.4
+          for attempt in $(seq 1 60); do
+            if docker exec swastik-mysql mysqladmin ping -h localhost --silent; then exit 0; fi
+            sleep 2
+          done
+          docker logs swastik-mysql
+          exit 1
+      - name: Create service databases
+        run: docker exec -i swastik-mysql mysql -uroot -pci-test-password < infra/mysql/init.sql
+      - name: Apply every Flyway SQL migration against MySQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          declare -A databases=(
+            [auth-service]=swastik_auth
+            [customer-service]=swastik_customers
+            [crm-service]=swastik_crm
+            [project-service]=swastik_projects
+            [technician-service]=swastik_technicians
+            [inventory-service]=swastik_inventory
+            [billing-service]=swastik_billing
+            [expense-service]=swastik_expenses
+            [service-service]=swastik_service
+            [notification-service]=swastik_notifications
+          )
+          for service in "${!databases[@]}"; do
+            database="${databases[$service]}"
+            echo "Checking $service migrations against $database"
+            for migration in services/"$service"/src/main/resources/db/migration/V*.sql; do
+              echo "  Applying $migration"
+              docker exec -i swastik-mysql mysql -uroot -pci-test-password "$database" < "$migration"
+            done
+          done
