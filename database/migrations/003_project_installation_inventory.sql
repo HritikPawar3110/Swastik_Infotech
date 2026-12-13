@@ -1,6 +1,6 @@
 USE swastik_infotech;
 
--- Installation checklist: each project gets auditable checklist rows.
+-- Run once after 001_phase1_core_modules.sql.
 CREATE TABLE IF NOT EXISTS project_checklist_items (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   project_id BIGINT UNSIGNED NOT NULL,
@@ -20,7 +20,6 @@ CREATE TABLE IF NOT EXISTS project_checklist_items (
   CONSTRAINT fk_checklist_user FOREIGN KEY (completed_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- Actual material consumption per project. Each row is an immutable consumption record.
 CREATE TABLE IF NOT EXISTS project_materials (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   project_id BIGINT UNSIGNED NOT NULL,
@@ -38,9 +37,7 @@ CREATE TABLE IF NOT EXISTS project_materials (
   CONSTRAINT chk_project_material_quantity CHECK (quantity > 0)
 ) ENGINE=InnoDB;
 
--- Store a movement reference so every project consumption can be reconciled.
 ALTER TABLE stock_movements
-  ADD COLUMN IF NOT EXISTS project_id BIGINT UNSIGNED NULL,
-  ADD COLUMN IF NOT EXISTS project_material_id BIGINT UNSIGNED NULL;
-
-CREATE INDEX IF NOT EXISTS idx_stock_project ON stock_movements(project_id);
+  ADD COLUMN project_id BIGINT UNSIGNED NULL,
+  ADD COLUMN project_material_id BIGINT UNSIGNED NULL;
+CREATE INDEX idx_stock_project ON stock_movements(project_id);
