@@ -12,7 +12,7 @@ jobs:
         run: |
           docker run -d --name swastik-mysql -e MYSQL_ROOT_PASSWORD=ci-test-password -p 3306:3306 mysql:8.4
           for attempt in $(seq 1 60); do
-            if docker exec swastik-mysql mysqladmin ping -h localhost --silent; then exit 0; fi
+            if docker exec swastik-mysql mysql -uroot -pci-test-password -e 'SELECT 1' >/dev/null 2>&1; then exit 0; fi
             sleep 2
           done
           docker logs swastik-mysql
