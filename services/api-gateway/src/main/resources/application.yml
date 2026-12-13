@@ -8,7 +8,8 @@ spring:
       globalcors:
         cors-configurations:
           '[/**]':
-            allowedOrigins: [${FRONTEND_ORIGIN:http://localhost:5173}]
+            allowedOrigins:
+              - "${FRONTEND_ORIGIN:http://localhost:5173}"
             allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
             allowedHeaders: [Authorization, Content-Type, X-Setup-Token]
             allowCredentials: true
