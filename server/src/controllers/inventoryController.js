@@ -11,8 +11,9 @@ export async function listStockMovements(req,res,next) {
 }
 
 export async function createStockMovement(req,res,next) {
- const conn=await pool.getConnection();
+ let conn;
  try {
+  conn=await pool.getConnection();
   const productId=Number(req.body?.productId), quantity=Number(req.body?.quantity);
   const type=String(req.body?.movementType||"");
   const note=String(req.body?.referenceNote||"").trim().slice(0,255)||null;
@@ -31,5 +32,5 @@ export async function createStockMovement(req,res,next) {
   log("info","inventory.stock_movement.created",{requestId:req.requestId,userId:req.user.sub,productId,movementId:movement.insertId,movementType:type,quantity:Math.abs(delta),previousStock:current,currentStock:next});
   res.status(201).json({message:"Stock updated",movementId:movement.insertId,productId,previousStock:current,currentStock:next});
  } catch(e){try{await conn.rollback();}catch{} next(e);}
- finally{conn.release();}
+ finally{conn?.release();}
 }
