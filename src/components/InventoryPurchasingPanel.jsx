@@ -1,0 +1,47 @@
+import { useEffect, useState } from "react";
+import { apiRequest } from "../services/api.js";
+import { Plus, Truck, Receipt, RefreshCw } from "lucide-react";
+
+const blankSupplier={supplierName:"",phone:"",email:"",gstin:"",address:"",notes:""};
+const blankLine={productId:"",quantity:1,unitCost:0};
+
+export default function InventoryPurchasingPanel({token,products=[],onChanged=()=>{}}){
+ const [suppliers,setSuppliers]=useState([]),[purchases,setPurchases]=useState([]);
+ const [supplierOpen,setSupplierOpen]=useState(false),[purchaseOpen,setPurchaseOpen]=useState(false);
+ const [supplierForm,setSupplierForm]=useState(blankSupplier);
+ const [purchaseForm,setPurchaseForm]=useState({supplierId:"",purchaseDate:new Date().toISOString().slice(0,10),supplierInvoiceNo:"",taxAmount:0,notes:"",items:[{...blankLine}]});
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const load=async()=>{setBusy(true);setError("");try{const [s,p]=await Promise.all([apiRequest("/operations/suppliers",{token}),apiRequest("/operations/purchases",{token})]);setSuppliers(s.suppliers||[]);setPurchases(p.purchases||[]);}catch(e){setError(e.message);}finally{setBusy(false);}};
+ useEffect(()=>{load();},[token]);
+ const updateLine=(i,key,value)=>setPurchaseForm(p=>({...p,items:p.items.map((x,n)=>n===i?{...x,[key]:value}:x)}));
+ const subtotal=purchaseForm.items.reduce((sum,x)=>sum+(Number(x.quantity)||0)*(Number(x.unitCost)||0),0);
+ const saveSupplier=async e=>{e.preventDefault();setBusy(true);setError("");try{await apiRequest("/operations/suppliers",{method:"POST",token,body:JSON.stringify(supplierForm)});setSupplierForm(blankSupplier);setSupplierOpen(false);setNotice("Supplier saved.");await load();}catch(err){setError(err.message);}finally{setBusy(false);}};
+ const savePurchase=async e=>{e.preventDefault();setBusy(true);setError("");try{const payload={...purchaseForm,supplierId:Number(purchaseForm.supplierId),taxAmount:Number(purchaseForm.taxAmount||0),items:purchaseForm.items.map(x=>({...x,productId:Number(x.productId),quantity:Number(x.quantity),unitCost:Number(x.unitCost)}))};const r=await apiRequest("/operations/purchases",{method:"POST",token,body:JSON.stringify(payload)});setPurchaseOpen(false);setNotice(r.message+" · "+r.purchaseNo);setPurchaseForm({supplierId:"",purchaseDate:new Date().toISOString().slice(0,10),supplierInvoiceNo:"",taxAmount:0,notes:"",items:[{...blankLine}]});await load();onChanged();}catch(err){setError(err.message);}finally{setBusy(false);}};
+ return <section className="panel" style={{marginTop:18,padding:18}}>
+  <div className="panel-heading"><div><h3>Suppliers & purchases</h3><p>Register vendors and receive purchased stock directly into inventory.</p></div><div className="heading-actions"><button className="btn btn-ghost" onClick={load}><RefreshCw size={15}/> Refresh</button><button className="btn btn-secondary" onClick={()=>setSupplierOpen(true)}><Truck size={15}/> Add supplier</button><button className="btn btn-primary" onClick={()=>setPurchaseOpen(true)}><Plus size={15}/> Record purchase</button></div></div>
+  {error&&<div className="info-strip error-strip">{error}</div>}{notice&&<div className="info-strip">{notice}</div>}
+  <div className="lead-summary"><div><span>Suppliers</span><strong>{suppliers.length}</strong></div><div><span>Purchase entries</span><strong>{purchases.length}</strong></div><div><span>Purchase value</span><strong>₹{purchases.reduce((n,p)=>n+Number(p.total_amount||0),0).toLocaleString("en-IN")}</strong></div></div>
+  <h3 style={{marginTop:18}}>Supplier directory</h3><div className="table-scroll"><table className="data-table"><thead><tr><th>SUPPLIER</th><th>PHONE</th><th>GSTIN</th><th>STATUS</th></tr></thead><tbody>{suppliers.map(s=><tr key={s.id}><td><strong>{s.supplier_name}</strong><span style={{display:"block",color:"var(--muted)"}}>{s.supplier_code}</span></td><td>{s.phone}</td><td>{s.gstin||"—"}</td><td>{s.status}</td></tr>)}</tbody></table></div>{!suppliers.length&&!busy&&<div className="empty-state">No suppliers added yet.</div>}
+  <h3 style={{marginTop:22}}>Purchase history</h3><div className="table-scroll"><table className="data-table"><thead><tr><th>PURCHASE</th><th>DATE</th><th>SUPPLIER</th><th>INVOICE</th><th>ITEMS</th><th>TOTAL</th></tr></thead><tbody>{purchases.map(p=><tr key={p.id}><td><strong>{p.purchase_no}</strong></td><td>{String(p.purchase_date).slice(0,10)}</td><td>{p.supplier_name}</td><td>{p.supplier_invoice_no||"—"}</td><td>{p.item_count}</td><td>₹{Number(p.total_amount).toLocaleString("en-IN")}</td></tr>)}</tbody></table></div>{!purchases.length&&!busy&&<div className="empty-state">No purchase entries yet.</div>}
+  {supplierOpen&&<div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&setSupplierOpen(false)}><form className="modal-card" onSubmit={saveSupplier}><div className="modal-head"><div><span className="eyebrow">VENDOR MANAGEMENT</span><h2>Add supplier</h2><p>Save your CCTV equipment and accessories vendors.</p></div><button type="button" className="icon-btn" onClick={()=>setSupplierOpen(false)}>×</button></div><div className="form-grid">
+   <label>Supplier name *<input required value={supplierForm.supplierName} onChange={e=>setSupplierForm(p=>({...p,supplierName:e.target.value}))}/></label><label>Phone *<input required value={supplierForm.phone} onChange={e=>setSupplierForm(p=>({...p,phone:e.target.value}))}/></label>
+   <label>Email<input type="email" value={supplierForm.email} onChange={e=>setSupplierForm(p=>({...p,email:e.target.value}))}/></label><label>GSTIN<input value={supplierForm.gstin} onChange={e=>setSupplierForm(p=>({...p,gstin:e.target.value.toUpperCase()}))}/></label>
+   <label className="full-field">Address<input value={supplierForm.address} onChange={e=>setSupplierForm(p=>({...p,address:e.target.value}))}/></label><label className="full-field">Notes<textarea value={supplierForm.notes} onChange={e=>setSupplierForm(p=>({...p,notes:e.target.value}))}/></label>
+  </div><div className="modal-footer"><button type="button" className="btn btn-ghost" onClick={()=>setSupplierOpen(false)}>Cancel</button><button className="btn btn-primary" disabled={busy}>Save supplier</button></div></form></div>}
+  {purchaseOpen&&<div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&setPurchaseOpen(false)}><form className="modal-card" onSubmit={savePurchase}><div className="modal-head"><div><span className="eyebrow">GOODS RECEIVED</span><h2>Record purchase</h2><p>Saving this purchase increases stock and records Stock In movements.</p></div><button type="button" className="icon-btn" onClick={()=>setPurchaseOpen(false)}>×</button></div><div className="form-grid">
+   <label>Supplier *<select required value={purchaseForm.supplierId} onChange={e=>setPurchaseForm(p=>({...p,supplierId:e.target.value}))}><option value="">Select supplier</option>{suppliers.filter(s=>s.status==="Active").map(s=><option key={s.id} value={s.id}>{s.supplier_name} · {s.phone}</option>)}</select></label>
+   <label>Purchase date *<input type="date" required value={purchaseForm.purchaseDate} onChange={e=>setPurchaseForm(p=>({...p,purchaseDate:e.target.value}))}/></label>
+   <label>Supplier invoice no.<input value={purchaseForm.supplierInvoiceNo} onChange={e=>setPurchaseForm(p=>({...p,supplierInvoiceNo:e.target.value}))}/></label>
+  </div><div style={{marginTop:18}}><div className="panel-heading"><h3>Purchased items</h3><button type="button" className="btn btn-ghost" onClick={()=>setPurchaseForm(p=>({...p,items:[...p.items,{...blankLine}]}))}><Plus size={14}/> Add item</button></div>
+   {purchaseForm.items.map((line,i)=><div className="form-grid" key={i} style={{padding:"12px 0",borderBottom:"1px solid var(--line)"}}>
+    <label>Product *<select required value={line.productId} onChange={e=>updateLine(i,"productId",e.target.value)}><option value="">Select product</option>{products.map(p=><option key={p.id} value={p.id}>{p.product_name} ({p.product_code})</option>)}</select></label>
+    <label>Quantity *<input type="number" min="1" step="1" required value={line.quantity} onChange={e=>updateLine(i,"quantity",e.target.value)}/></label>
+    <label>Unit cost (₹) *<input type="number" min="0" step="0.01" required value={line.unitCost} onChange={e=>updateLine(i,"unitCost",e.target.value)}/></label>
+    {purchaseForm.items.length>1&&<button type="button" className="btn btn-ghost" onClick={()=>setPurchaseForm(p=>({...p,items:p.items.filter((_,n)=>n!==i)}))}>Remove</button>}
+   </div>)}
+  </div><div className="form-grid" style={{marginTop:14}}><label>Tax amount (₹)<input type="number" min="0" step="0.01" value={purchaseForm.taxAmount} onChange={e=>setPurchaseForm(p=>({...p,taxAmount:e.target.value}))}/></label><label>Subtotal (₹)<input readOnly value={subtotal.toFixed(2)}/></label><label>Total (₹)<input readOnly value={(subtotal+Number(purchaseForm.taxAmount||0)).toFixed(2)}/></label><label className="full-field">Notes<textarea value={purchaseForm.notes} onChange={e=>setPurchaseForm(p=>({...p,notes:e.target.value}))}/></label></div>
+   {!suppliers.length&&<div className="info-strip error-strip">Add a supplier before recording a purchase.</div>}
+   <div className="modal-footer"><button type="button" className="btn btn-ghost" onClick={()=>setPurchaseOpen(false)}>Cancel</button><button className="btn btn-primary" disabled={busy||!suppliers.length}><Receipt size={15}/> Save purchase & update stock</button></div>
+  </form></div>}
+ </section>;
+}
