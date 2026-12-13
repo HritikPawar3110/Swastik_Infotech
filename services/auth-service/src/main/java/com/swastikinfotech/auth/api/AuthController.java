@@ -1,4 +1,3 @@
 package com.swastikinfotech.auth.api;
-import java.util.Map;
-import org.springframework.web.bind.annotation.*;
-@RestController @RequestMapping("/api/auth") public class AuthController { @GetMapping("/info") public Map<String,String> info(){return Map.of("service","auth-service","status","ready");} }
+import com.swastikinfotech.auth.api.AuthDtos.*;import com.swastikinfotech.auth.service.AuthService;import jakarta.validation.Valid;import java.util.Map;import org.springframework.web.bind.annotation.*;
+@RestController @RequestMapping("/api/auth") public class AuthController {private final AuthService auth;public AuthController(AuthService auth){this.auth=auth;}@GetMapping("/info") public Map<String,String> info(){return Map.of("service","auth-service","status","ready");}@PostMapping("/register") public AuthResponse register(@Valid @RequestBody RegisterRequest r,@RequestHeader(value="X-Setup-Token",required=false)String token){return auth.register(r,token);}@PostMapping("/login") public AuthResponse login(@Valid @RequestBody LoginRequest r){return auth.login(r);}}
