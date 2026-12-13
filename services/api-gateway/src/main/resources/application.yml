@@ -14,13 +14,16 @@ spring:
             allowCredentials: true
       routes:
         - { id: auth, uri: ${AUTH_SERVICE_URL:http://localhost:8101}, predicates: [Path=/api/auth/**] }
+        - { id: users, uri: ${AUTH_SERVICE_URL:http://localhost:8101}, predicates: [Path=/api/users/**] }
         - { id: customers, uri: ${CUSTOMER_SERVICE_URL:http://localhost:8102}, predicates: [Path=/api/customers/**] }
         - { id: crm, uri: ${CRM_SERVICE_URL:http://localhost:8103}, predicates: [Path=/api/leads/**] }
         - { id: projects, uri: ${PROJECT_SERVICE_URL:http://localhost:8104}, predicates: [Path=/api/projects/**] }
         - { id: technicians, uri: ${TECHNICIAN_SERVICE_URL:http://localhost:8105}, predicates: [Path=/api/technicians/**] }
         - { id: stock-movements, uri: ${INVENTORY_SERVICE_URL:http://localhost:8106}, predicates: [Path=/api/stock-movements/**] }
         - { id: inventory, uri: ${INVENTORY_SERVICE_URL:http://localhost:8106}, predicates: [Path=/api/products/**] }
+        - { id: quotations, uri: ${BILLING_SERVICE_URL:http://localhost:8107}, predicates: [Path=/api/quotations/**] }
         - { id: billing, uri: ${BILLING_SERVICE_URL:http://localhost:8107}, predicates: [Path=/api/invoices/**] }
+        - { id: reports, uri: ${EXPENSE_SERVICE_URL:http://localhost:8108}, predicates: [Path=/api/reports/**] }
         - { id: expenses, uri: ${EXPENSE_SERVICE_URL:http://localhost:8108}, predicates: [Path=/api/expenses/**] }
         - { id: amc, uri: ${SERVICE_SERVICE_URL:http://localhost:8109}, predicates: [Path=/api/amc/**] }
         - { id: service, uri: ${SERVICE_SERVICE_URL:http://localhost:8109}, predicates: [Path=/api/tickets/**] }
