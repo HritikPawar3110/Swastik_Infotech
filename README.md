@@ -1,94 +1,54 @@
-# Swastik Infotech – UI Preview
+# Swastik Infotech — Business Management System
 
-This is the first frontend-only milestone for the Swastik Infotech business management system.
+This repository contains the public customer website, internal CRM/PWA, Express API and MySQL schema for Swastik Infotech.
 
-## Included
-- Responsive React dashboard
-- Leads page with search and status filter
-- Add lead modal (browser-session state only)
-- CSV export of preview leads
-- Planned module navigation placeholders
-- PWA manifest and install configuration
-- Sample revenue chart and dashboard metrics
+## Architecture
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the target system design, module boundaries, security rules and delivery gates.
 
-## Requirements
-- Node.js LTS
-- npm
+## Stack
+- Public website: static HTML/CSS/JavaScript in `customer-site/` (GitHub Pages).
+- Internal workspace: React 19 + Vite 6, custom CSS, Lucide icons and Recharts.
+- API: Node.js + Express 4 in `server/`.
+- Database: MySQL 8 / compatible MariaDB; SQL migrations in `database/migrations/`.
+- Auth: bcrypt password hashing, JWT sessions, Admin / Partner / Technician roles.
+- Chatbot: FAQ-first hybrid assistant; optional OpenAI calls are server-side only.
 
-## Run locally
-```bash
-npm install
-npm run dev
-```
-Open the local URL printed by Vite, usually http://localhost:5173.
+## Local development
+1. Install Node.js LTS.
+2. From repository root: `npm ci`, then `npm run dev`.
+3. In a second terminal: `cd server && npm ci`.
+4. Copy `server/.env.example` to `server/.env`, configure a local MySQL database and a random JWT secret of at least 32 characters.
+5. Start API with `npm run dev` from `server/`.
+6. Create the first administrator with `npm run create-admin -- "Admin Name" admin@example.com "Use-A-Unique-Password12!"`.
+7. The API health check is `GET /api/health`.
 
-## Production build
-```bash
-npm run build
-npm run preview
-```
+## Database setup and migration order
+For a fresh database:
+1. Import `database/schema.sql`.
+2. Run `database/migrations/000_customers.sql` (safe if the table already exists).
+3. Run `database/migrations/001_phase1_core_modules.sql`.
+4. Run `database/migrations/002_chatbot_enquiries.sql`.
+5. Run `database/migrations/003_project_installation_inventory.sql`.
 
-## Important
-This milestone is a frontend preview using sample data. It does not yet have authentication, API integration, MySQL persistence, or production security. Do not enter real customer or financial information. Those will be implemented in the next milestones.
+The customers table is a prerequisite for projects. Do not run migration 001 before 000. Migration 003 is a one-time migration; do not re-run its ALTER TABLE statements after they have succeeded. Back up the database before applying migrations to an existing installation.
 
+## Customer website
+The static website is in `customer-site/` and is deployed by `.github/workflows/deploy-customer-site.yml`. GitHub Pages does not host the Express API or MySQL database.
 
-## UI milestone 2
-- Improved mobile CRM lead cards with call and WhatsApp shortcuts.
-- Lead capture now includes next follow-up date and enquiry notes.
-- Dashboard enquiry count now reflects the current preview-session leads.
-- Data is still local preview state only; no backend or database is connected yet.
+## Production configuration
+Deploy the Express API to an HTTPS-capable Node hosting provider and MySQL to a managed database or private network. Set the API environment variables from `server/.env.example`, including:
+- `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+- `JWT_SECRET` (random, 32+ characters)
+- `CLIENT_ORIGIN` (exact trusted origins, comma-separated)
+- `OPENAI_API_KEY` (optional secret; never commit it)
+- `OPENAI_MODEL=gpt-4o-mini`
 
+Set `customer-site/chat-config.js` to the public HTTPS API origin and the verified WhatsApp number in international digits-only format. Do not guess the business phone number. The chatbot UI can load without the API, but live AI replies and CRM enquiry persistence require the deployed API and migrated database. A successful GitHub Pages deployment alone does not prove the backend is live.
 
-## Backend milestone 1: API and database foundation
-The `server/` directory contains an Express API with:
-- MySQL connection pool and health endpoint
-- Login using bcrypt password verification and JWT sessions
-- Role middleware for Admin, Partner and Technician
-- Authenticated lead listing, lead creation and status updates
-- Login rate limiting, Helmet headers, CORS and request size limit
-
-The `database/schema.sql` file creates the initial roles, users, leads, lead activities and audit logs tables.
-The frontend API helper is in `src/services/api.js`.
-
-### Important
-The current React screens still use preview/session data and are not connected to the API yet. Do not enter real customer data until the database, authentication, permissions, backups and frontend login flow have been tested.
-
-### Backend setup
-1. Install MySQL 8+ or MariaDB compatible with MySQL.
-2. Import `database/schema.sql`.
-3. Copy `server/.env.example` to `server/.env` and set secure values.
-4. From `server/`, run `npm install`.
-5. Create the first admin using `npm run create-admin -- "Admin Name" admin@example.com "Use-A-Unique-Password12!"`.
-6. Start with `npm run dev`.
-7. Test `http://localhost:5000/api/health`.
-
-
-## Frontend milestone: Login + live Leads API
-- React login page connected to `POST /api/auth/login`.
-- Session verification uses `GET /api/auth/me`.
-- JWT token is stored in browser localStorage; sign-out clears it.
-- Leads are loaded from `GET /api/leads`.
-- New leads are saved using `POST /api/leads`.
-- Lead status changes are saved using `PATCH /api/leads/:id/status`.
-- CSV export now exports database-loaded lead records.
-- Dashboard enquiry count uses the database; finance/project cards are marked as not connected.
-
-Keep the API and Vite development server running in separate Termux sessions. On the same Android device, `http://localhost:5000` is used for the API. Do not expose the development API to the public internet.
-
-## Swastik AI customer chatbot
-The customer website includes a small chat widget with a hybrid FAQ-first design:
-- FAQ matches are answered locally without an OpenAI API call.
-- Only relevant CCTV/security questions that are not answered by FAQs are sent to OpenAI.
-- Out-of-scope questions are declined without an AI request.
-- Chat requests are limited to 15 per IP per 15 minutes; enquiry submissions to 5 per IP per hour.
-- Model output is capped at 120 tokens and repeated AI questions are cached in process memory.
-- Public callback enquiries are stored in MySQL chatbot_enquiries; Admin/Partner users can review them in CRM under Website Enquiries.
-
-### Required deployment configuration
-1. Apply database/migrations/002_chatbot_enquiries.sql to the production database.
-2. Deploy the Express server over HTTPS. Configure its hosting environment variables: OPENAI_API_KEY (secret), OPENAI_MODEL=gpt-4o-mini, all existing DB/JWT settings, and CLIENT_ORIGIN=https://hritikpawar3110.github.io (comma-separated if other trusted origins are needed). Never put the OpenAI key in the customer-site files or GitHub Pages.
-3. In customer-site/chat-config.js, set API_BASE to the deployed backend origin (for example https://api.example.com) and set WHATSAPP_NUMBER to the business WhatsApp number in international digits-only format. Keep the WhatsApp number blank until verified.
-4. Push the customer-site change to trigger the existing GitHub Pages workflow.
-5. Test GET /api/health, POST /api/chatbot/chat, POST /api/chatbot/enquiries, then sign into CRM as Admin/Partner and open Website Enquiries.
-
-The public website currently uses GitHub Pages, which cannot host the Express API. The chatbot UI will display a not-connected message until API_BASE points to a deployed HTTPS backend. WhatsApp handoff also remains inactive until the correct business number is configured. The API stores enquiries in the dedicated chatbot table; it does not silently create a standard CRM lead because that table requires a valid internal created_by user. CRM users can review the dedicated enquiry list.
+## Security checklist before real customer data
+- Use HTTPS and restrict CORS to exact origins.
+- Keep secrets only in hosting environment variables.
+- Use a least-privilege database user; do not expose MySQL publicly.
+- Configure automated database backups and test restore.
+- Apply migrations in order and run end-to-end role/stock tests.
+- Review privacy notice, retention and customer consent for callback enquiries.
