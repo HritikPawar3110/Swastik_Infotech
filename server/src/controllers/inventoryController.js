@@ -1,4 +1,5 @@
 import { pool } from "../config/database.js";
+import { log } from "../utils/logger.js";
 
 export async function listStockMovements(req,res,next) {
  try {
@@ -27,6 +28,7 @@ export async function createStockMovement(req,res,next) {
   await conn.execute("UPDATE products SET quantity=? WHERE id=?",[next,productId]);
   const [movement]=await conn.execute("INSERT INTO stock_movements(product_id,movement_type,quantity,reference_note,created_by) VALUES(?,?,?,?,?)",[productId,type,Math.abs(delta),note,req.user.sub]);
   await conn.commit();
+  log("info","inventory.stock_movement.created",{requestId:req.requestId,userId:req.user.sub,productId,movementId:movement.insertId,movementType:type,quantity:Math.abs(delta),previousStock:current,currentStock:next});
   res.status(201).json({message:"Stock updated",movementId:movement.insertId,productId,previousStock:current,currentStock:next});
  } catch(e){try{await conn.rollback();}catch{} next(e);}
  finally{conn.release();}
