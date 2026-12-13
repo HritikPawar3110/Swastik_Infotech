@@ -27,7 +27,7 @@ const revenueData = [
 ];
 
 const navGroups = [
-  { label: "OVERVIEW", items: [{ id: "Dashboard", icon: LayoutDashboard }, { id: "Leads", icon: Users }, { id: "Customers", icon: Users }, { id: "Projects", icon: BriefcaseBusiness }] },
+  { label: "OVERVIEW", items: [{ id: "Dashboard", icon: LayoutDashboard }, { id: "Leads", icon: Users }, { id: "Website Enquiries", icon: Headset }, { id: "Customers", icon: Users }, { id: "Projects", icon: BriefcaseBusiness }] },
   { label: "OPERATIONS", items: [{ id: "Quotations", icon: FileText }, { id: "Inventory", icon: Package }, { id: "Service & AMC", icon: Wrench }, { id: "Technicians", icon: Headset }] },
   { label: "MANAGEMENT", items: [{ id: "Finance", icon: Wallet }, { id: "Reports", icon: Activity }, { id: "Settings", icon: Settings }] }
 ];
@@ -70,6 +70,7 @@ function App() {
   const [pageLoading, setPageLoading] = useState(false);
   const [pageError, setPageError] = useState("");
   const [customers, setCustomers] = useState([]);
+  const [chatbotEnquiries, setChatbotEnquiries] = useState([]);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerModal, setCustomerModal] = useState(false);
   const [customerForm, setCustomerForm] = useState({ fullName: "", phone: "", email: "", location: "Malegaon", address: "", customerType: "Residential", notes: "" });
@@ -79,6 +80,14 @@ function App() {
     setToast(message);
     window.setTimeout(() => setToast(""), 2600);
   };
+
+  const loadChatbotEnquiries = async (authToken = token) => {
+    if (!authToken) return;
+    try { const result = await apiRequest("/chatbot/enquiries", { token: authToken }); setChatbotEnquiries(result.enquiries || []); }
+    catch (error) { setPageError(error.message); }
+  };
+
+  useEffect(() => { if (active === "Website Enquiries" && token) loadChatbotEnquiries(token); }, [active, token]);
 
   const loadCustomers = async (authToken = token) => {
     if (!authToken) return;
@@ -296,6 +305,7 @@ function App() {
           {pageLoading && <div className="loading-strip">Loading records from database...</div>}
           {active === "Dashboard" ? <Dashboard leads={leads} onAdd={() => setModal(true)} onNavigate={setActive} /> :
             active === "Leads" ? <LeadsPage leads={filteredLeads} search={search} setSearch={setSearch} filter={filter} setFilter={setFilter} onAdd={() => setModal(true)} onExport={exportLeads} onStatus={updateLeadStatus} /> :
+            active === "Website Enquiries" ? <ChatbotEnquiriesPage enquiries={chatbotEnquiries} onRefresh={() => loadChatbotEnquiries()} /> :
             active === "Customers" ? <CustomersPage customers={customers.filter(c => [c.full_name,c.phone,c.customer_code,c.location].join(" ").toLowerCase().includes(customerSearch.toLowerCase()))} search={customerSearch} setSearch={setCustomerSearch} onAdd={() => setCustomerModal(true)} /> :
             ["Projects","Technicians","Inventory"].includes(active) ? <OperationsPage module={active} token={token} customers={customers} /> :
             <PlaceholderPage name={active} onAdd={() => setModal(true)} />}
@@ -338,6 +348,12 @@ function App() {
   );
 }
 
+function ChatbotEnquiriesPage({ enquiries, onRefresh }) {
+  return <><div className="page-heading"><div><div className="eyebrow">CUSTOMER WEBSITE</div><h1>Website enquiries</h1><p>Requests submitted through the Swastik AI chatbot.</p></div><button className="btn btn-primary" onClick={onRefresh}><Activity size={16}/> Refresh</button></div>
+    <section className="panel"><div className="panel-heading"><div><h3>Chatbot enquiries ({enquiries.length})</h3><p>Newest requests appear first.</p></div></div>
+      {enquiries.length ? <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}><thead><tr>{["Customer","Phone","Service","Location","Notes","Status","Received"].map(x=><th key={x} style={{textAlign:"left",padding:12,borderBottom:"1px solid #edf0f5",color:"#64748b"}}>{x}</th>)}</tr></thead><tbody>{enquiries.map(row=><tr key={row.id}>{[row.customer_name,row.phone,row.service_required,row.location,row.notes||"—",row.status,new Date(row.created_at).toLocaleString("en-IN")].map((v,i)=><td key={i} style={{padding:12,borderBottom:"1px solid #edf0f5",verticalAlign:"top"}}>{v}</td>)}</tr>)}</tbody></table></div> : <div style={{padding:28,textAlign:"center",color:"#64748b"}}>No website enquiries yet. New chatbot requests will appear here.</div>}
+    </section></>;
+}
 function LoginPage({ form, setForm, onSubmit, error, loading }) {
   return <div className="auth-screen">
     <div className="auth-card">
