@@ -19,6 +19,13 @@ jobs:
           exit 1
       - name: Create service databases
         run: docker exec -i swastik-mysql mysql -uroot -pci-test-password < infra/mysql/init.sql
+      - name: Validate Docker Compose configuration
+        env:
+          MYSQL_ROOT_PASSWORD: ci-test-password
+          JWT_SECRET: ci-test-jwt-secret-at-least-64-characters-long-for-compose-validation-only
+          BOOTSTRAP_TOKEN: ci-test-bootstrap-token
+          FRONTEND_ORIGIN: http://localhost
+        run: docker compose config --quiet
       - name: Apply every Flyway SQL migration against MySQL
         shell: bash
         run: |
