@@ -3,7 +3,7 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./infra/mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -12,44 +12,186 @@ services:
       interval: 10s
       timeout: 5s
       retries: 15
-    networks: [backend]
+    networks:
+      - backend
+
   api-gateway:
     build: ./services/api-gateway
     restart: unless-stopped
-    ports: ["8080:8080"]
+    ports:
+      - "8080:8080"
     environment:
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
-      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost}
-      AUTH_SERVICE_URL: http://auth-service:8101
-      CUSTOMER_SERVICE_URL: http://customer-service:8102
-      CRM_SERVICE_URL: http://crm-service:8103
-      PROJECT_SERVICE_URL: http://project-service:8104
-      TECHNICIAN_SERVICE_URL: http://technician-service:8105
-      INVENTORY_SERVICE_URL: http://inventory-service:8106
-      BILLING_SERVICE_URL: http://billing-service:8107
-      EXPENSE_SERVICE_URL: http://expense-service:8108
-      SERVICE_SERVICE_URL: http://service-service:8109
-      NOTIFICATION_SERVICE_URL: http://notification-service:8110
-    depends_on: [auth-service, customer-service, crm-service, project-service, technician-service, inventory-service, billing-service, expense-service, service-service, notification-service]
-    networks: [backend]
-  auth-service: { build: ./services/auth-service, restart: unless-stopped, environment: { DB_URL: jdbc:mysql://mysql:3306/swastik_auth?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC, DB_USERNAME: root, DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}, JWT_SECRET: ${JWT_SECRET}, BOOTSTRAP_TOKEN: ${BOOTSTRAP_TOKEN:?Set BOOTSTRAP_TOKEN in .env} }, depends_on: { mysql: { condition: service_healthy } }, networks: [backend] }
-  customer-service: { build: ./services/customer-service, restart: unless-stopped, environment: { DB_URL: jdbc:mysql://mysql:3306/swastik_customers?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC, DB_USERNAME: root, DB_PASSWORD: ${MYSQL_ROOT_PASSWORD} }, depends_on: { mysql: { condition: service_healthy } }, networks: [backend] }
-  crm-service: { build: ./services/crm-service, restart: unless-stopped, environment: { DB_URL: jdbc:mysql://mysql:3306/swastik_crm?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC, DB_USERNAME: root, DB_PASSWORD: ${MYSQL_ROOT_PASSWORD} }, depends_on: { mysql: { condition: service_healthy } }, networks: [backend] }
-  project-service: { build: ./services/project-service, restart: unless-stopped, environment: { DB_URL: jdbc:mysql://mysql:3306/swastik_projects?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC, DB_USERNAME: root, DB_PASSWORD: ${MYSQL_ROOT_PASSWORD} }, depends_on: { mysql: { condition: service_healthy } }, networks: [backend] }
-  technician-service: { build: ./services/technician-service, restart: unless-stopped, environment: { DB_URL: jdbc:mysql://mysql:3306/swastik_technicians?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC, DB_USERNAME: root, DB_PASSWORD: ${MYSQL_ROOT_PASSWORD} }, depends_on: { mysql: { condition: service_healthy } }, networks: [backend] }
-  inventory-service: { build: ./services/inventory-service, restart: unless-stopped, environment: { DB_URL: jdbc:mysql://mysql:3306/swastik_inventory?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC, DB_USERNAME: root, DB_PASSWORD: ${MYSQL_ROOT_PASSWORD} }, depends_on: { mysql: { condition: service_healthy } }, networks: [backend] }
-  billing-service: { build: ./services/billing-service, restart: unless-stopped, environment: { DB_URL: jdbc:mysql://mysql:3306/swastik_billing?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC, DB_USERNAME: root, DB_PASSWORD: ${MYSQL_ROOT_PASSWORD} }, depends_on: { mysql: { condition: service_healthy } }, networks: [backend] }
-  expense-service: { build: ./services/expense-service, restart: unless-stopped, environment: { DB_URL: jdbc:mysql://mysql:3306/swastik_expenses?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC, DB_USERNAME: root, DB_PASSWORD: ${MYSQL_ROOT_PASSWORD} }, depends_on: { mysql: { condition: service_healthy } }, networks: [backend] }
-  service-service: { build: ./services/service-service, restart: unless-stopped, environment: { DB_URL: jdbc:mysql://mysql:3306/swastik_service?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC, DB_USERNAME: root, DB_PASSWORD: ${MYSQL_ROOT_PASSWORD} }, depends_on: { mysql: { condition: service_healthy } }, networks: [backend] }
-  notification-service: { build: ./services/notification-service, restart: unless-stopped, environment: { DB_URL: jdbc:mysql://mysql:3306/swastik_notifications?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC, DB_USERNAME: root, DB_PASSWORD: ${MYSQL_ROOT_PASSWORD} }, depends_on: { mysql: { condition: service_healthy } }, networks: [backend] }
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env}"
+      FRONTEND_ORIGIN: "${FRONTEND_ORIGIN:-http://localhost}"
+      AUTH_SERVICE_URL: "http://auth-service:8101"
+      CUSTOMER_SERVICE_URL: "http://customer-service:8102"
+      CRM_SERVICE_URL: "http://crm-service:8103"
+      PROJECT_SERVICE_URL: "http://project-service:8104"
+      TECHNICIAN_SERVICE_URL: "http://technician-service:8105"
+      INVENTORY_SERVICE_URL: "http://inventory-service:8106"
+      BILLING_SERVICE_URL: "http://billing-service:8107"
+      EXPENSE_SERVICE_URL: "http://expense-service:8108"
+      SERVICE_SERVICE_URL: "http://service-service:8109"
+      NOTIFICATION_SERVICE_URL: "http://notification-service:8110"
+    depends_on:
+      - auth-service
+      - customer-service
+      - crm-service
+      - project-service
+      - technician-service
+      - inventory-service
+      - billing-service
+      - expense-service
+      - service-service
+      - notification-service
+    networks:
+      - backend
+
+  auth-service:
+    build: ./services/auth-service
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/swastik_auth?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env}"
+      BOOTSTRAP_TOKEN: "${BOOTSTRAP_TOKEN:?Set BOOTSTRAP_TOKEN in .env}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
+  customer-service:
+    build: ./services/customer-service
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/swastik_customers?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
+  crm-service:
+    build: ./services/crm-service
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/swastik_crm?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
+  project-service:
+    build: ./services/project-service
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/swastik_projects?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
+  technician-service:
+    build: ./services/technician-service
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/swastik_technicians?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
+  inventory-service:
+    build: ./services/inventory-service
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/swastik_inventory?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
+  billing-service:
+    build: ./services/billing-service
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/swastik_billing?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
+  expense-service:
+    build: ./services/expense-service
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/swastik_expenses?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
+  service-service:
+    build: ./services/service-service
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/swastik_service?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
+  notification-service:
+    build: ./services/notification-service
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/swastik_notifications?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USERNAME: root
+      DB_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - backend
+
   frontend:
     build: ./frontend
     restart: unless-stopped
-    ports: ["80:80"]
-    depends_on: [api-gateway]
-    networks: [backend]
+    ports:
+      - "80:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - backend
+
 networks:
   backend:
     driver: bridge
+
 volumes:
   mysql_data:
