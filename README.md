@@ -78,6 +78,13 @@ GitHub Actions runs:
 
 CI success proves the configured build/test commands passed. It does not deploy the application or prove live third-party integrations.
 
+## Extended operations added
+- Staff account administration API: ADMIN-only create/list/disable/activate; roles include ADMIN, MANAGER, TECHNICIAN, ACCOUNTANT and STAFF.
+- Quotation API and workspace with line items, GST rate calculations, draft/send states and conversion to invoice.
+- Operational financial summary for billed/collected revenue, recorded expenses, cashflow after recorded expenses and inventory cost value. This is not audited profit or statutory GST reporting.
+- Daily 09:15 Asia/Kolkata AMC expiry reminder record creation for active contracts expiring within 30 days. External message delivery is not connected.
+- Full-stack Docker Compose smoke-test workflow checks gateway auth-info route and frontend HTTP response.
+
 ## Production checklist
 
 Before exposing this to real customers:
