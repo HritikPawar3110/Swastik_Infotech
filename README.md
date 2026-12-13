@@ -74,3 +74,21 @@ The current React screens still use preview/session data and are not connected t
 - Dashboard enquiry count uses the database; finance/project cards are marked as not connected.
 
 Keep the API and Vite development server running in separate Termux sessions. On the same Android device, `http://localhost:5000` is used for the API. Do not expose the development API to the public internet.
+
+## Swastik AI customer chatbot
+The customer website includes a small chat widget with a hybrid FAQ-first design:
+- FAQ matches are answered locally without an OpenAI API call.
+- Only relevant CCTV/security questions that are not answered by FAQs are sent to OpenAI.
+- Out-of-scope questions are declined without an AI request.
+- Chat requests are limited to 15 per IP per 15 minutes; enquiry submissions to 5 per IP per hour.
+- Model output is capped at 120 tokens and repeated AI questions are cached in process memory.
+- Public callback enquiries are stored in MySQL chatbot_enquiries; Admin/Partner users can review them in CRM under Website Enquiries.
+
+### Required deployment configuration
+1. Apply database/migrations/002_chatbot_enquiries.sql to the production database.
+2. Deploy the Express server over HTTPS. Configure its hosting environment variables: OPENAI_API_KEY (secret), OPENAI_MODEL=gpt-4o-mini, all existing DB/JWT settings, and CLIENT_ORIGIN=https://hritikpawar3110.github.io (comma-separated if other trusted origins are needed). Never put the OpenAI key in the customer-site files or GitHub Pages.
+3. In customer-site/chat-config.js, set API_BASE to the deployed backend origin (for example https://api.example.com) and set WHATSAPP_NUMBER to the business WhatsApp number in international digits-only format. Keep the WhatsApp number blank until verified.
+4. Push the customer-site change to trigger the existing GitHub Pages workflow.
+5. Test GET /api/health, POST /api/chatbot/chat, POST /api/chatbot/enquiries, then sign into CRM as Admin/Partner and open Website Enquiries.
+
+The public website currently uses GitHub Pages, which cannot host the Express API. The chatbot UI will display a not-connected message until API_BASE points to a deployed HTTPS backend. WhatsApp handoff also remains inactive until the correct business number is configured. The API stores enquiries in the dedicated chatbot table; it does not silently create a standard CRM lead because that table requires a valid internal created_by user. CRM users can review the dedicated enquiry list.
