@@ -15,7 +15,7 @@ export async function createStockMovement(req,res,next) {
   const productId=Number(req.body?.productId), quantity=Number(req.body?.quantity);
   const type=String(req.body?.movementType||"");
   const note=String(req.body?.referenceNote||"").trim().slice(0,255)||null;
-  if(!Number.isSafeInteger(productId)||productId<1||!Number.isSafeInteger(quantity)||quantity<1||!["Stock In","Stock Out","Adjustment"].includes(type))
+  if(!Number.isSafeInteger(productId)||productId<1||!Number.isSafeInteger(quantity)||quantity<0||!["Stock In","Stock Out","Adjustment"].includes(type)||(type!=="Adjustment"&&quantity<1))
    return res.status(400).json({message:"Select a product, valid movement type and whole quantity greater than zero"});
   await conn.beginTransaction();
   const [rows]=await conn.execute("SELECT id,product_name,quantity FROM products WHERE id=? FOR UPDATE",[productId]);
