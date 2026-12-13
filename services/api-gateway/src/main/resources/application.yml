@@ -36,6 +36,7 @@ spring:
         - id: notifications
           uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8110}
           predicates: [Path=/api/notifications/**]
+  # Gateway routes forward auth endpoints to the auth service.
 management:
   endpoints:
     web:

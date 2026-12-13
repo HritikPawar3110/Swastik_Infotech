@@ -1,1 +1,0 @@
-package com.swastikinfotech.notifications.api;import java.util.Map;import org.springframework.web.bind.annotation.*;@RestController @RequestMapping("/api/notifications") public class NotificationController{@GetMapping("/info") public Map<String,String> info(){return Map.of("service","notification-service","status","ready");}}
