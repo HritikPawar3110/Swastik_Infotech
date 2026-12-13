@@ -3,10 +3,15 @@ import { requireAuth, allowRoles } from "../middleware/auth.js";
 import { listOperations, createOperation, changeProjectStatus } from "../controllers/operationsController.js";
 import { getProjectChecklist, updateProjectChecklistItem, listProjectMaterials, consumeProjectMaterial } from "../controllers/projectExecutionController.js";
 import { listStockMovements, createStockMovement } from "../controllers/inventoryController.js";
+import { listSuppliers, createSupplier, listPurchases, createPurchase } from "../controllers/purchasingController.js";
 
 const router=Router();
 router.use(requireAuth);
 router.get("/inventory/movements",listStockMovements);
+router.get("/suppliers",listSuppliers);
+router.post("/suppliers",allowRoles("Admin","Partner"),createSupplier);
+router.get("/purchases",listPurchases);
+router.post("/purchases",allowRoles("Admin","Partner"),createPurchase);
 router.post("/inventory/movements",allowRoles("Admin","Partner"),createStockMovement);
 router.get("/projects/:id/checklist",getProjectChecklist);
 router.patch("/projects/:id/checklist/:itemId",allowRoles("Admin","Partner"),updateProjectChecklistItem);
