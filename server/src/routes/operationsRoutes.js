@@ -6,7 +6,7 @@ import { getProjectChecklist, updateProjectChecklistItem, listProjectMaterials, 
 const router=Router();
 router.use(requireAuth);
 router.get("/projects/:id/checklist",getProjectChecklist);
-router.patch("/projects/:id/checklist/:itemId",allowRoles("Admin","Partner","Technician"),updateProjectChecklistItem);
+router.patch("/projects/:id/checklist/:itemId",allowRoles("Admin","Partner"),updateProjectChecklistItem);
 router.get("/projects/:id/materials",listProjectMaterials);
 router.post("/projects/:id/materials",allowRoles("Admin","Partner"),consumeProjectMaterial);
 router.get("/:module",listOperations);
