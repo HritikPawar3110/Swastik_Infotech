@@ -5,6 +5,13 @@ spring:
     name: api-gateway
   cloud:
     gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: [${FRONTEND_ORIGIN:http://localhost:5173}]
+            allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+            allowedHeaders: [Authorization, Content-Type]
+            allowCredentials: true
       routes:
         - id: auth
           uri: ${AUTH_SERVICE_URL:http://localhost:8101}
@@ -36,7 +43,6 @@ spring:
         - id: notifications
           uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8110}
           predicates: [Path=/api/notifications/**]
-  # Gateway routes forward auth endpoints to the auth service.
 management:
   endpoints:
     web:
