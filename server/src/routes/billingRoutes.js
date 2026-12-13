@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { requireAuth, allowRoles } from "../middleware/auth.js";
+import { listQuotations,createQuotation,getQuotation,updateQuotationStatus,listInvoices,createInvoiceFromQuotation,getInvoice,addInvoicePayment } from "../controllers/billingController.js";
+const router=Router();
+router.use(requireAuth);
+router.get("/quotations",listQuotations);
+router.post("/quotations",allowRoles("Admin","Partner"),createQuotation);
+router.get("/quotations/:id",getQuotation);
+router.patch("/quotations/:id/status",allowRoles("Admin","Partner"),updateQuotationStatus);
+router.get("/invoices",listInvoices);
+router.post("/quotations/:id/invoice",allowRoles("Admin","Partner"),createInvoiceFromQuotation);
+router.get("/invoices/:id",getInvoice);
+router.post("/invoices/:id/payments",allowRoles("Admin","Partner"),addInvoicePayment);
+export default router;
