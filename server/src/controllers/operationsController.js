@@ -60,6 +60,20 @@ export async function createOperation(req,res,next) {
     return Object.prototype.hasOwnProperty.call(defaults, f) ? defaults[f] : null;
   });
   const cols=[cfg.codeCol,...cfg.columns];
+  if(module==="products") {
+   const openingQty=Number(b.quantity||0);
+   if(!Number.isSafeInteger(openingQty)||openingQty<0) return res.status(400).json({message:"Opening quantity must be a whole number of zero or more"});
+   const conn=await pool.getConnection();
+   try {
+    await conn.beginTransaction();
+    const [r]=await conn.execute(`INSERT INTO ${cfg.table}(${cols.join(",")}) VALUES(${cols.map(()=>"?").join(",")})`,[code,...vals]);
+    if(openingQty>0) await conn.execute("INSERT INTO stock_movements(product_id,movement_type,quantity,reference_note,created_by) VALUES(?,'Stock In',?,?,?)",[r.insertId,openingQty,"Opening stock",req.user.sub]);
+    const [rows]=await conn.execute(`SELECT * FROM ${cfg.table} WHERE id=?`,[r.insertId]);
+    await conn.commit();
+    return res.status(201).json({record:rows[0]});
+   } catch(e) { try{await conn.rollback();}catch{} throw e; }
+   finally { conn.release(); }
+  }
   const [r]=await pool.execute(`INSERT INTO ${cfg.table}(${cols.join(",")}) VALUES(${cols.map(()=>"?").join(",")})`,[code,...vals]);
   const [rows]=await pool.execute(`SELECT * FROM ${cfg.table} WHERE id=?`,[r.insertId]);
   res.status(201).json({record:rows[0]});
