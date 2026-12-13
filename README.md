@@ -74,6 +74,7 @@ Do not run `docker compose down -v` unless you intentionally want to delete the 
 GitHub Actions runs:
 - Frontend: `npm install` and `npm run build`.
 - Backend: Maven tests for the gateway and each microservice on Java 21.
+- Database Migration CI: boots MySQL 8.4, applies every Flyway SQL migration to its service database, and validates the Docker Compose configuration.
 
 CI success proves the configured build/test commands passed. It does not deploy the application or prove live third-party integrations.
 
