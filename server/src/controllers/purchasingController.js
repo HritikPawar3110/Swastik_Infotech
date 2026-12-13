@@ -33,8 +33,9 @@ export async function listPurchases(_req,res,next) {
 }
 
 export async function createPurchase(req,res,next) {
- const conn=await pool.getConnection();
+ let conn;
  try {
+  conn=await pool.getConnection();
   const b=req.body||{}, supplierId=Number(b.supplierId), items=Array.isArray(b.items)?b.items:[];
   const tax=Number(b.taxAmount||0);
   if(!Number.isSafeInteger(supplierId)||supplierId<1||!items.length||!Number.isFinite(tax)||tax<0)
@@ -70,5 +71,5 @@ export async function createPurchase(req,res,next) {
   log("info","inventory.purchase.created",{requestId:req.requestId,userId:req.user.sub,purchaseId:purchase.insertId,purchaseNo,supplierId,itemCount:normalized.length,subtotal,taxAmount:tax,totalAmount:total});
   res.status(201).json({message:"Purchase saved and stock updated",purchaseId:purchase.insertId,purchaseNo,subtotal,taxAmount:tax,totalAmount:total});
  } catch(e){try{await conn.rollback();}catch{}next(e);}
- finally{conn.release();}
+ finally{conn?.release();}
 }
