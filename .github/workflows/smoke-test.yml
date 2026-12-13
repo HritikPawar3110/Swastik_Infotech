@@ -9,6 +9,11 @@ concurrency:
 jobs:
   compose-smoke:
     runs-on: ubuntu-latest
+    env:
+      MYSQL_ROOT_PASSWORD: test-only-mysql-password
+      JWT_SECRET: test-only-jwt-secret-at-least-32-characters-long
+      BOOTSTRAP_TOKEN: test-only-bootstrap-token
+      FRONTEND_ORIGIN: http://localhost
     steps:
       - uses: actions/checkout@v4
       - name: Start full stack
