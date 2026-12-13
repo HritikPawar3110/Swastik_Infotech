@@ -13,18 +13,19 @@ const FAQ = [
 ];
 const normalize = value => String(value || "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim();
 const isInScope = text => /cctv|camera|security|surveillance|dvr|nvr|hikvision|cp\s?plus|installation|repair|maintenance|mobile view|remote view|कॅमेरा|कॅमेरे|सुरक्षा|सीसीटीव्ही|इंस्टॉलेशन|दुरुस्ती|कैमरा|सुरक्षा|सीसीटीवी|लगवाना|मरम्मत|मॉनिटरिंग/i.test(text);
-const languageOf = text => /[\u0900-\u097F]/.test(text) ? (/[ळऴऱ]/.test(text) ? "mr" : "hi") : "en";
-const faqAnswer = text => {
+const languageOf = (text, preferred) => ["mr","hi","en"].includes(preferred) ? preferred : (/[ळऴऱ]|आहे|काय|मला|तुम्ही|कृपया|माझ्या|किंमत|करा|पाहिजे|मिळेल|होईल|सांगा/.test(text) ? "mr" : (/[\u0900-\u097F]/.test(text) ? "hi" : "en"));
+const faqAnswer = (text, preferred) => {
   const q = normalize(text);
   const match = FAQ.find(item => item.keys.some(key => q.includes(normalize(key))));
-  return match ? match[languageOf(text)] : null;
+  return match ? match[languageOf(text, preferred)] : null;
 };
 const fallback = lang => ({en:"I can help only with Swastik Infotech's CCTV and security services. Please ask about installation, cameras, mobile viewing, repair or a quotation.",hi:"मैं केवल Swastik Infotech की CCTV और सुरक्षा सेवाओं में मदद कर सकता हूँ। कृपया इंस्टॉलेशन, कैमरा, मोबाइल व्यूइंग, मरम्मत या quotation के बारे में पूछें।",mr:"मी फक्त Swastik Infotech च्या CCTV आणि सुरक्षा सेवांबद्दल मदत करू शकतो. इंस्टॉलेशन, कॅमेरा, मोबाईल व्ह्यूइंग, दुरुस्ती किंवा कोटेशनबद्दल विचारा."})[lang];
 export async function chat(req,res,next) {
   try {
     const message = String(req.body?.message || "").trim();
     if (!message || message.length > 500) return res.status(400).json({message:"Message must be between 1 and 500 characters."});
-    const preferredLanguage = req.body?.language;\n    const faq = faqAnswer(message, preferredLanguage);
+    const preferredLanguage = req.body?.language;
+    const faq = faqAnswer(message, preferredLanguage);
     if (faq) return res.json({reply:faq,source:"faq"});
     const lang = languageOf(message, preferredLanguage);
     if (!isInScope(message)) return res.json({reply:fallback(lang),source:"scope"});
@@ -32,7 +33,8 @@ export async function chat(req,res,next) {
     if (!apiKey) return res.json({reply: fallback(lang),source:"fallback"});
     const cacheKey = lang + ":" + normalize(message);
     if (cache.has(cacheKey)) return res.json({reply:cache.get(cacheKey),source:"cache"});
-    const model = process.env.OPENAI_MODEL || "gpt-4o-mini";\n    const responseLanguage = lang === "mr" ? "Marathi" : lang === "hi" ? "Hindi" : "English";
+    const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
+    const responseLanguage = lang === "mr" ? "Marathi" : lang === "hi" ? "Hindi" : "English";
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method:"POST", headers:{Authorization:`Bearer ${apiKey}`,"Content-Type":"application/json"},
       body:JSON.stringify({model,temperature:0.2,max_tokens:120,messages:[
