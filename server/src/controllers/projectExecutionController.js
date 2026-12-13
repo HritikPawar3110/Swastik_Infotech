@@ -64,8 +64,9 @@ export async function listProjectMaterials(req,res,next) {
 }
 
 export async function consumeProjectMaterial(req,res,next) {
-  const connection=await pool.getConnection();
+  let connection;
   try {
+    connection=await pool.getConnection();
     const projectId=Number(req.params.id), productId=Number(req.body?.productId), quantity=Number(req.body?.quantity);
     const notes=String(req.body?.notes||"").trim().slice(0,500)||null;
     if(!Number.isSafeInteger(projectId)||projectId<1||!Number.isSafeInteger(productId)||productId<1||!Number.isSafeInteger(quantity)||quantity<1) {
@@ -96,5 +97,5 @@ export async function consumeProjectMaterial(req,res,next) {
   } catch(error) {
     try { await connection.rollback(); } catch {}
     next(error);
-  } finally { connection.release(); }
+  } finally { connection?.release(); }
 }
