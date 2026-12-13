@@ -30,7 +30,7 @@ export async function chat(req,res,next) {
     if (!isInScope(message)) return res.json({reply:fallback(lang),source:"scope"});
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) return res.json({reply: fallback(lang),source:"fallback"});
-    const cacheKey = normalize(message);
+    const cacheKey = lang + ":" + normalize(message);
     if (cache.has(cacheKey)) return res.json({reply:cache.get(cacheKey),source:"cache"});
     const model = process.env.OPENAI_MODEL || "gpt-4o-mini";\n    const responseLanguage = lang === "mr" ? "Marathi" : lang === "hi" ? "Hindi" : "English";
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
